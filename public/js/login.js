@@ -35,14 +35,14 @@ form.addEventListener('submit', async (e) => {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      errorEl.textContent = data.error || 'No se pudo iniciar sesión';
+      errorEl.textContent = data.error || 'Could not sign in';
       errorEl.hidden = false;
       return;
     }
     const target = data.user?.isAdmin ? '/admin' : '/app';
     window.location.href = target;
   } catch {
-    errorEl.textContent = 'Error de red. Intente de nuevo.';
+    errorEl.textContent = 'Network error. Please try again.';
     errorEl.hidden = false;
   } finally {
     setLoading(false);

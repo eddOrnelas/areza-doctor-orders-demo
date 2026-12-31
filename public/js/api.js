@@ -30,7 +30,7 @@ export async function api(path, opts = {}) {
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) {
     window.location.href = '/login';
-    throw new Error('Sesión expirada');
+    throw new Error('Session expired');
   }
   if (!res.ok) {
     const err = new Error(data.error || res.statusText);
@@ -43,7 +43,7 @@ export async function api(path, opts = {}) {
 
 export function formatMoney(amount, currency = 'USD') {
   try {
-    return new Intl.NumberFormat('es-MX', { style: 'currency', currency }).format(amount);
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
   } catch {
     return `$${Number(amount).toFixed(2)}`;
   }
@@ -51,6 +51,6 @@ export function formatMoney(amount, currency = 'USD') {
 
 export function statusBadge(status) {
   const cls = `badge badge-${String(status || 'pending').replace(/\s+/g, '_')}`;
-  const label = String(status || 'pendiente').replace(/_/g, ' ');
+  const label = String(status || 'pending').replace(/_/g, ' ');
   return `<span class="${cls}">${label}</span>`;
 }

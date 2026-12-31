@@ -17,30 +17,30 @@ export async function renderAdmin(viewEl) {
       .join('');
 
     viewEl.innerHTML =
-      '<div class="topbar"><h2>Administración</h2></div>' +
+      '<div class="topbar"><h2>Administration</h2></div>' +
       '<div class="stat-row">' +
-      `<div class="stat"><strong>${data.counts.patients}</strong><span>Pacientes (local)</span></div>` +
-      `<div class="stat"><strong>${data.counts.orders}</strong><span>Órdenes</span></div>` +
+      `<div class="stat"><strong>${data.counts.patients}</strong><span>Patients (local)</span></div>` +
+      `<div class="stat"><strong>${data.counts.orders}</strong><span>Orders</span></div>` +
       '</div>' +
       '<div class="card" style="margin-top:1rem">' +
-      '<h3 style="margin-top:0">Salud Partner API</h3>' +
+      '<h3 style="margin-top:0">Partner API health</h3>' +
       `<p class="${healthClass}">${escapeHtml(data.health.message)}</p>` +
-      `<p class="hint">Modo: ${escapeHtml(data.health.mode)} · ${data.health.latencyMs} ms` +
+      `<p class="hint">Mode: ${escapeHtml(data.health.mode)} · ${data.health.latencyMs} ms` +
       (data.health.status != null ? ` · HTTP ${data.health.status}` : '') +
       '</p>' +
-      `<button type="button" class="btn btn-secondary" id="recheck-health">Verificar de nuevo</button>` +
+      `<button type="button" class="btn btn-secondary" id="recheck-health">Check again</button>` +
       '</div>' +
-      '<div class="card"><h3 style="margin-top:0">Órdenes recientes</h3>' +
+      '<div class="card"><h3 style="margin-top:0">Recent orders</h3>' +
       (rows
         ? '<div class="table-wrap"><table class="data-table"><thead><tr>' +
-          '<th>Paciente</th><th>Total</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>' +
+          '<th>Patient</th><th>Total</th><th>Status</th><th>Date</th></tr></thead><tbody>' +
           rows +
           '</tbody></table></div>'
-        : '<p class="empty-state">Sin órdenes.</p>') +
+        : '<p class="empty-state">No orders.</p>') +
       '</div>' +
-      '<div class="card"><h3 style="margin-top:0">Pacientes / clientes</h3>' +
-      '<p class="hint">En producción, el HIS/EMR de la clínica es la fuente de verdad. Esta demo guarda pacientes en disco para ilustrar el mapeo <code>customer</code> en la Partner API.</p>' +
-      '<a class="btn btn-secondary" href="#patients">Ver pacientes</a></div>';
+      '<div class="card"><h3 style="margin-top:0">Patients / customers</h3>' +
+      '<p class="hint">In production, the clinic HIS/EMR is the source of truth. This demo stores patients on disk to illustrate <code>customer</code> mapping in the Partner API.</p>' +
+      '<a class="btn btn-secondary" href="#patients">View patients</a></div>';
 
     document.getElementById('recheck-health').addEventListener('click', () => renderAdmin(viewEl));
   } finally {

@@ -24,21 +24,21 @@ export async function renderDashboard(viewEl) {
       : '';
 
     viewEl.innerHTML =
-      '<div class="topbar"><h2>Panel clínico</h2>' +
-      '<a class="btn btn-primary" href="#prescription">+ Nueva receta</a></div>' +
+      '<div class="topbar"><h2>Clinic dashboard</h2>' +
+      '<a class="btn btn-primary" href="#prescription">+ New prescription</a></div>' +
       '<div class="stat-row">' +
-      `<div class="stat"><strong>${patients.length}</strong><span>Pacientes</span></div>` +
-      `<div class="stat"><strong>${orders.length}</strong><span>Órdenes</span></div>` +
+      `<div class="stat"><strong>${patients.length}</strong><span>Patients</span></div>` +
+      `<div class="stat"><strong>${orders.length}</strong><span>Orders</span></div>` +
       '</div>' +
-      '<div class="card" style="margin-top:1rem"><h3 style="margin-top:0">Órdenes recientes</h3>' +
+      '<div class="card" style="margin-top:1rem"><h3 style="margin-top:0">Recent orders</h3>' +
       (recent.length
         ? '<div class="table-wrap"><table class="data-table"><thead><tr>' +
-          '<th>Paciente</th><th>Total partner</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>' +
+          '<th>Patient</th><th>Partner total</th><th>Status</th><th>Date</th></tr></thead><tbody>' +
           rows +
           '</tbody></table></div>'
-        : '<p class="empty-state">Aún no hay órdenes. Cree una receta para enviar al socio Areza.</p>') +
+        : '<p class="empty-state">No orders yet. Create a prescription to send to Areza.</p>') +
       '</div>' +
-      '<p class="hint price-note" style="margin-top:1rem">Importes = precio partner (sin margen en esta demo).</p>';
+      '<p class="hint price-note" style="margin-top:1rem">Amounts are partner price (no markup in this demo).</p>';
   } finally {
     showLoading(false);
   }

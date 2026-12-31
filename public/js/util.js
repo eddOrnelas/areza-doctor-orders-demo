@@ -11,7 +11,7 @@ export function escapeHtml(str) {
 export function formatDate(iso) {
   if (!iso) return '—';
   try {
-    return new Intl.DateTimeFormat('es-MX', {
+    return new Intl.DateTimeFormat('en-US', {
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(new Date(iso));

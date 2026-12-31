@@ -44,7 +44,7 @@ async function ensureAuth() {
 async function render() {
   const { name, param } = parseRoute();
   if (name === 'admin' && !currentUser?.isAdmin) {
-    viewEl.innerHTML = '<div class="card"><p>Acceso restringido.</p></div>';
+    viewEl.innerHTML = '<div class="card"><p>Access restricted.</p></div>';
     return;
   }
   setActiveNav(name);
@@ -64,6 +64,36 @@ document.getElementById('logout-btn').addEventListener('click', async () => {
 });
 
 window.addEventListener('hashchange', () => render());
+
+function setupMobileNav() {
+  const sidebar = document.getElementById('sidebar');
+  const toggle = document.getElementById('nav-toggle');
+  if (!sidebar || !toggle) return;
+
+  const setOpen = (open) => {
+    sidebar.classList.toggle('nav-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  };
+
+  toggle.addEventListener('click', () => {
+    setOpen(!sidebar.classList.contains('nav-open'));
+  });
+
+  document.getElementById('nav')?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        setOpen(false);
+      }
+    });
+  });
+
+  window.matchMedia('(max-width: 900px)').addEventListener('change', (e) => {
+    if (!e.matches) setOpen(false);
+  });
+}
+
+setupMobileNav();
 
 (async function init() {
   try {

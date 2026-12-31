@@ -59,7 +59,7 @@ app.post('/api/auth/login', (req, res) => {
     };
     return res.json({ ok: true, user: req.session.user });
   }
-  return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
+  return res.status(401).json({ error: 'Incorrect username or password' });
 });
 
 app.post('/api/auth/logout', (req, res) => {
@@ -69,7 +69,7 @@ app.post('/api/auth/logout', (req, res) => {
 });
 
 app.get('/api/auth/me', (req, res) => {
-  if (!req.session?.user) return res.status(401).json({ error: 'No autenticado' });
+  if (!req.session?.user) return res.status(401).json({ error: 'Not authenticated' });
   return res.json({ user: req.session.user });
 });
 
@@ -90,13 +90,13 @@ app.post('/api/patients', auth.requireSession, (req, res) => {
 
 app.get('/api/patients/:id', auth.requireSession, (req, res) => {
   const patient = store.getPatient(req.params.id);
-  if (!patient) return res.status(404).json({ error: 'Paciente no encontrado' });
+  if (!patient) return res.status(404).json({ error: 'Patient not found' });
   return res.json({ patient });
 });
 
 app.get('/api/patients/:id/orders', auth.requireSession, (req, res) => {
   const patient = store.getPatient(req.params.id);
-  if (!patient) return res.status(404).json({ error: 'Paciente no encontrado' });
+  if (!patient) return res.status(404).json({ error: 'Patient not found' });
   return res.json({ orders: store.listOrdersForPatient(patient.id) });
 });
 
@@ -120,7 +120,7 @@ app.get('/api/orders', auth.requireSession, (_req, res) => {
 
 app.get('/api/orders/:id', auth.requireSession, (req, res) => {
   const order = store.getOrder(req.params.id);
-  if (!order) return res.status(404).json({ error: 'Orden no encontrada' });
+  if (!order) return res.status(404).json({ error: 'Order not found' });
   return res.json({ order });
 });
 
@@ -136,7 +136,7 @@ app.post('/api/orders', auth.requireSession, async (req, res) => {
       productName: String(line.productName || ''),
       sku: line.sku ? String(line.sku) : undefined,
       packagingId: String(line.packagingId || 'default'),
-      packagingLabel: String(line.packagingLabel || 'Presentación estándar'),
+      packagingLabel: String(line.packagingLabel || 'Standard packaging'),
       quantity: Math.max(1, Number(line.quantity) || 1),
       partnerPrice: Number(line.partnerPrice) || 0,
     }));
@@ -150,7 +150,7 @@ app.post('/api/orders', auth.requireSession, async (req, res) => {
 
     const patient = store.getPatient(patientId);
     if (!patient) {
-      return res.status(404).json({ error: 'Paciente no encontrado' });
+      return res.status(404).json({ error: 'Patient not found' });
     }
 
     const payload = {
@@ -196,7 +196,7 @@ app.post('/api/orders', auth.requireSession, async (req, res) => {
 app.post('/api/orders/:id/refresh', auth.requireSession, async (req, res) => {
   const order = store.getOrder(req.params.id);
   if (!order?.arezaOrderId) {
-    return res.status(400).json({ error: 'La orden no tiene ID de Areza' });
+    return res.status(400).json({ error: 'Order has no Areza ID' });
   }
   try {
     const remote = await areza.getOrder(order.arezaOrderId);
@@ -259,7 +259,7 @@ app.get('/admin', sendApp);
 
 app.use((err, _req, res, _next) => {
   console.error(err);
-  res.status(500).json({ error: 'Error interno del servidor' });
+  res.status(500).json({ error: 'Internal server error' });
 });
 
 app.listen(PORT, () => {

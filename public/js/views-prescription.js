@@ -19,7 +19,7 @@ function paintLines() {
   const container = document.getElementById('rx-lines');
   if (!container) return;
   if (!recetaLines.length) {
-    container.innerHTML = '<p class="empty-state">Agregue productos desde el catálogo.</p>';
+    container.innerHTML = '<p class="empty-state">Add products from the catalog.</p>';
     recalcTotal();
     return;
   }
@@ -28,9 +28,9 @@ function paintLines() {
       return [
         '<div class="line-item">',
         '<div><strong>', escapeHtml(l.productName), '</strong><br/>',
-        '<span class="hint">', escapeHtml(l.packagingLabel), ' · ', String(l.quantity), ' env.</span></div>',
+        '<span class="hint">', escapeHtml(l.packagingLabel), ' · ', String(l.quantity), ' pkg.</span></div>',
         '<div>', formatMoney(l.partnerPrice * l.quantity), '</div>',
-        '<button type="button" class="btn btn-danger" data-remove="', String(i), '">Quitar</button>',
+        '<button type="button" class="btn btn-danger" data-remove="', String(i), '">Remove</button>',
         '</div>',
       ].join('');
     })
@@ -51,7 +51,7 @@ function showAddPanel(product) {
   const packSel = document.getElementById('rx-packaging');
   document.getElementById('rx-add-name').textContent = String(product.name || '');
   document.getElementById('rx-add-price').textContent =
-    'Precio partner: ' + formatMoney(Number(product.partnerPrice) || 0);
+    'Partner price: ' + formatMoney(Number(product.partnerPrice) || 0);
   const packs = Array.isArray(product.packaging) ? product.packaging : [];
   packSel.innerHTML = packs
     .map((pk) => '<option value="' + escapeHtml(pk.id) + '">' + escapeHtml(pk.label) + '</option>')
@@ -76,7 +76,7 @@ function wireSearch() {
         const products = data.products || [];
         if (data.warning) toast(data.warning);
         if (!products.length) {
-          results.innerHTML = '<p class="empty-state">Sin resultados</p>';
+          results.innerHTML = '<p class="empty-state">No results</p>';
         } else {
           results.innerHTML = products
             .map((prod, idx) => {
@@ -130,26 +130,26 @@ export async function renderPrescription(viewEl) {
     .join('');
 
   viewEl.innerHTML = [
-    '<div class="topbar"><h2>Nueva receta / orden</h2></div>',
-    '<p class="hint">Al enviar, el servidor llama POST /orders con customer = paciente.</p>',
+    '<div class="topbar"><h2>New prescription / order</h2></div>',
+    '<p class="hint">On submit, the server calls POST /orders with customer = patient.</p>',
     '<div class="card">',
     '<div class="grid-2">',
-    '<div class="field"><label>Paciente</label>',
-    '<select id="rx-patient"><option value="">— Seleccionar —</option>', options, '</select></div>',
-    '<div class="field"><label>Diagnóstico / indicaciones</label>',
-    '<textarea id="rx-notes" placeholder="Motivo, dosis, duración…"></textarea></div></div>',
-    '<div class="field"><label>Buscar producto (catálogo Areza)</label>',
-    '<input id="rx-search" type="search" placeholder="Nombre o SKU" autocomplete="off" />',
+    '<div class="field"><label>Patient</label>',
+    '<select id="rx-patient"><option value="">— Select —</option>', options, '</select></div>',
+    '<div class="field"><label>Diagnosis / instructions</label>',
+    '<textarea id="rx-notes" placeholder="Reason, dosage, duration…"></textarea></div></div>',
+    '<div class="field"><label>Search product (Areza catalog)</label>',
+    '<input id="rx-search" type="search" placeholder="Name or SKU" autocomplete="off" />',
     '<div id="rx-results" class="search-results" hidden></div></div>',
     '<div id="rx-add-panel" class="card" style="background:var(--primary-soft);margin-top:1rem" hidden>',
     '<strong id="rx-add-name"></strong><p class="hint" id="rx-add-price"></p>',
     '<div class="grid-2">',
-    '<div class="field"><label>Presentación</label><select id="rx-packaging"></select></div>',
-    '<div class="field"><label>Cantidad (envases)</label><input id="rx-qty" type="number" min="1" value="1" /></div>',
-    '</div><button type="button" class="btn btn-secondary" id="rx-add-btn">Agregar a la receta</button></div>',
-    '<div class="receta-lines"><h3>Líneas de receta</h3><div id="rx-lines"></div>',
-    '<div class="totals"><dl><dt>Total precio partner</dt><dd id="rx-total">$0.00</dd></dl></div>',
-    '<button type="button" class="btn btn-primary" id="rx-submit" disabled>Enviar orden a Areza</button>',
+    '<div class="field"><label>Packaging</label><select id="rx-packaging"></select></div>',
+    '<div class="field"><label>Quantity (packages)</label><input id="rx-qty" type="number" min="1" value="1" /></div>',
+    '</div><button type="button" class="btn btn-secondary" id="rx-add-btn">Add to prescription</button></div>',
+    '<div class="receta-lines"><h3>Prescription lines</h3><div id="rx-lines"></div>',
+    '<div class="totals"><dl><dt>Partner price total</dt><dd id="rx-total">$0.00</dd></dl></div>',
+    '<button type="button" class="btn btn-primary" id="rx-submit" disabled>Send order to Areza</button>',
     '</div></div>',
   ].join('');
 
@@ -161,7 +161,7 @@ export async function renderPrescription(viewEl) {
     const packSel = document.getElementById('rx-packaging');
     const qty = Math.max(1, Number(document.getElementById('rx-qty').value) || 1);
     const packId = packSel.value;
-    const packLabel = packSel.options[packSel.selectedIndex]?.text || 'Presentación';
+    const packLabel = packSel.options[packSel.selectedIndex]?.text || 'Packaging';
     recetaLines.push({
       productId: String(selectedProduct.id),
       productName: String(selectedProduct.name),
@@ -174,13 +174,13 @@ export async function renderPrescription(viewEl) {
     document.getElementById('rx-add-panel').hidden = true;
     selectedProduct = null;
     paintLines();
-    toast('Producto agregado');
+    toast('Product added');
   });
 
   document.getElementById('rx-submit').addEventListener('click', async () => {
     const patientId = document.getElementById('rx-patient').value;
     if (!patientId) {
-      toast('Seleccione un paciente');
+      toast('Select a patient');
       return;
     }
     const diagnosisNotes = document.getElementById('rx-notes').value;
@@ -190,7 +190,7 @@ export async function renderPrescription(viewEl) {
         method: 'POST',
         body: { patientId, diagnosisNotes, items: recetaLines },
       });
-      toast('Orden enviada');
+      toast('Order sent');
       if (data.checkoutUrl) {
         window.open(data.checkoutUrl, '_blank', 'noopener');
       }

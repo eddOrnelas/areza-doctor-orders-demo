@@ -21,15 +21,15 @@ export async function renderOrders(viewEl) {
       : '';
 
     viewEl.innerHTML =
-      '<div class="topbar"><h2>Historial de órdenes</h2>' +
-      '<a class="btn btn-secondary" href="#prescription">Nueva receta</a></div>' +
+      '<div class="topbar"><h2>Order history</h2>' +
+      '<a class="btn btn-secondary" href="#prescription">New prescription</a></div>' +
       '<div class="card">' +
       (orders.length
         ? '<div class="table-wrap"><table class="data-table"><thead><tr>' +
-          '<th>ID</th><th>Paciente</th><th>Partner total</th><th>Estado</th><th>Creada</th></tr></thead><tbody>' +
+          '<th>ID</th><th>Patient</th><th>Partner total</th><th>Status</th><th>Created</th></tr></thead><tbody>' +
           rows +
           '</tbody></table></div>'
-        : '<p class="empty-state">No hay órdenes todavía.</p>') +
+        : '<p class="empty-state">No orders yet.</p>') +
       '</div>';
   } finally {
     showLoading(false);
@@ -38,7 +38,7 @@ export async function renderOrders(viewEl) {
 
 export async function renderOrderDetail(viewEl, orderId) {
   if (!orderId) {
-    viewEl.innerHTML = '<div class="card"><p>Orden no especificada.</p></div>';
+    viewEl.innerHTML = '<div class="card"><p>Order not specified.</p></div>';
     return;
   }
   showLoading(true);
@@ -54,23 +54,23 @@ export async function renderOrderDetail(viewEl, orderId) {
       .join('');
 
     const checkoutBtn = order.checkoutUrl
-      ? `<a class="btn btn-primary" href="${escapeHtml(order.checkoutUrl)}" target="_blank" rel="noopener">Abrir pago Stripe</a>`
+      ? `<a class="btn btn-primary" href="${escapeHtml(order.checkoutUrl)}" target="_blank" rel="noopener">Open Stripe checkout</a>`
       : '';
 
     viewEl.innerHTML =
-      '<div class="topbar"><h2>Orden</h2><a class="btn btn-secondary" href="#orders">Volver</a></div>' +
+      '<div class="topbar"><h2>Order</h2><a class="btn btn-secondary" href="#orders">Back</a></div>' +
       '<div class="card">' +
-      `<p><strong>Paciente:</strong> ${escapeHtml(order.patientName)}</p>` +
-      `<p><strong>Estado:</strong> ${statusBadge(order.status)}</p>` +
+      `<p><strong>Patient:</strong> ${escapeHtml(order.patientName)}</p>` +
+      `<p><strong>Status:</strong> ${statusBadge(order.status)}</p>` +
       `<p><strong>Areza ID:</strong> ${escapeHtml(order.arezaOrderId || '—')}</p>` +
-      `<p><strong>Notas:</strong> ${escapeHtml(order.diagnosisNotes || '—')}</p>` +
+      `<p><strong>Notes:</strong> ${escapeHtml(order.diagnosisNotes || '—')}</p>` +
       '<div class="table-wrap" style="margin-top:1rem"><table class="data-table"><thead><tr>' +
-      '<th>Producto</th><th>Presentación</th><th>Cant.</th><th>P. partner</th><th>Subtotal</th></tr></thead><tbody>' +
+      '<th>Product</th><th>Packaging</th><th>Qty</th><th>Partner price</th><th>Subtotal</th></tr></thead><tbody>' +
       lines +
       `</tbody></table></div><p style="text-align:right;font-size:1.2rem"><strong>Total: ${formatMoney(order.partnerTotal)}</strong></p>` +
       '<div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1rem">' +
       checkoutBtn +
-      `<button type="button" class="btn btn-secondary" id="refresh-order">Actualizar estado</button>` +
+      `<button type="button" class="btn btn-secondary" id="refresh-order">Refresh status</button>` +
       '</div></div>';
 
     const refreshBtn = document.getElementById('refresh-order');
@@ -79,7 +79,7 @@ export async function renderOrderDetail(viewEl, orderId) {
         showLoading(true);
         try {
           await api(`/api/orders/${encodeURIComponent(orderId)}/refresh`, { method: 'POST' });
-          toast('Estado actualizado');
+          toast('Status updated');
           renderOrderDetail(viewEl, orderId);
         } catch (err) {
           toast(err.message);
