@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clínica — Areza Doctor Orders</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navegación principal">
+        <div class="brand">
+          <span class="mark" aria-hidden="true">A</span>
+          <span>Areza Clínica</span>
+        </div>
+        <nav class="nav-links" id="nav">
+          <a href="#dashboard" data-route="dashboard">Inicio</a>
+          <a href="#patients" data-route="patients">Pacientes</a>
+          <a href="#prescription" data-route="prescription">Nueva receta</a>
+          <a href="#orders" data-route="orders">Órdenes</a>
+          <a href="#admin" data-route="admin" id="nav-admin" hidden>Administración</a>
+        </nav>
+        <div class="sidebar-footer">
+          <span id="user-label">—</span><br />
+          <button type="button" class="btn btn-secondary" id="logout-btn" style="margin-top: 0.5rem">
+            Salir
+          </button>
+        </div>
+      </aside>
+      <main class="main">
+        <div id="view" aria-live="polite"></div>
+      </main>
+    </div>
+    <div id="loading" class="loading-overlay">
+      <div class="spinner" role="status" aria-label="Cargando"></div>
+    </div>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="/js/app.js" type="module"></script>
+  </body>
+</html>
