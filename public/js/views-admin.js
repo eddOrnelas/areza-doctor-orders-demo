@@ -19,7 +19,7 @@ export async function renderAdmin(viewEl) {
     viewEl.innerHTML =
       '<div class="topbar"><h2>Administration</h2></div>' +
       '<div class="stat-row">' +
-      `<div class="stat"><strong>${data.counts.patients}</strong><span>Patients (local)</span></div>` +
+      `<div class="stat"><strong>${data.counts.patients}</strong><span>Patients (${escapeHtml(data.patientsSource === 'local' ? 'local demo' : 'Partner API')})</span></div>` +
       `<div class="stat"><strong>${data.counts.orders}</strong><span>Orders</span></div>` +
       '</div>' +
       '<div class="card" style="margin-top:1rem">' +
@@ -39,7 +39,7 @@ export async function renderAdmin(viewEl) {
         : '<p class="empty-state">No orders.</p>') +
       '</div>' +
       '<div class="card"><h3 style="margin-top:0">Patients / customers</h3>' +
-      '<p class="hint">In production, the clinic HIS/EMR is the source of truth. This demo stores patients on disk to illustrate <code>customer</code> mapping in the Partner API.</p>' +
+      '<p class="hint">With a live API key, patients are <code>GET/POST/PATCH /customers</code> (scopes <code>customers:read</code>, <code>customers:write</code>). Orders reference <code>customerId</code>. Dummy key uses local seed data only.</p>' +
       '<a class="btn btn-secondary" href="#patients">View patients</a></div>';
 
     document.getElementById('recheck-health').addEventListener('click', () => renderAdmin(viewEl));

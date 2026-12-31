@@ -11,9 +11,9 @@ Sample **clinic / doctor** app that shows how to send **prescription-style order
 | Area | Behavior |
 |------|----------|
 | Clinic login | Env-based demo users (`DEMO_CLINIC_*`) |
-| Patients | Local JSON store + seed data; maps to `customer` on order submit |
+| Patients | Partner API `GET/POST/PATCH /customers` (live key); local seed only with `dummy` key |
 | New prescription | Diagnosis/notes, catalog search, packaging & qty, line totals |
-| Submit order | `POST {AREZA_API_BASE_URL}/orders` with patient as `customer` |
+| Submit order | `POST {AREZA_API_BASE_URL}/orders` with `customerId` (created patient) |
 | Payments | Opens Stripe checkout URL when returned by Areza; `/checkout/return` handler |
 | Order history | Local orders + status; refresh from `GET /orders/:id` when configured |
 | Admin | `DEMO_ADMIN_*` — API health, patients/orders overview |
@@ -45,7 +45,18 @@ npm run smoke   # dummy API key; checks pages return 200
 | `PUBLIC_APP_URL` | No | Base URL for payment return links (set in production) |
 | `PORT` | No | Default `3847` |
 
-With `AREZA_PARTNER_API_KEY=dummy`, the app uses a **built-in demo catalog** and simulates order submission so you can explore the UX without live credentials.
+With `AREZA_PARTNER_API_KEY=dummy`, the app uses a **built-in demo catalog**, **local patient seed data** (not Partner API), and simulates order submission so you can explore the UX without live credentials.
+
+### Partner API key scopes
+
+Issue a server-side Partner API key with at least:
+
+| Scope | Used for |
+|-------|----------|
+| `customers:read` | `GET /customers`, `GET /customers/:id` (patient list & detail in the demo UI) |
+| `customers:write` | `POST /customers`, `PATCH /customers/:id` (add & edit patients) |
+
+Catalog and order calls use the same bearer token; your Areza partner account must also allow catalog read and order create for prescriptions to submit successfully.
 
 ## Partner API integration (how this app calls Areza)
 
@@ -61,8 +72,11 @@ Authorization: Bearer <AREZA_PARTNER_API_KEY>
 
 | Method | Path | Purpose |
 |--------|------|---------|
+| `GET` | `/customers` | List patients (customers) |
+| `POST` | `/customers` | Create patient |
+| `PATCH` | `/customers/:id` | Update patient |
 | `GET` | `/catalog/products?q=&limit=` | Product search; uses `partnerPrice` and packaging options |
-| `POST` | `/orders` | Create order; body includes `customer`, `items`, clinical notes |
+| `POST` | `/orders` | Create order; body includes `customerId`, `items`, clinical notes |
 | `GET` | `/orders` | List orders (optional; demo relies on local cache) |
 | `GET` | `/orders/:id` | Status refresh |
 
@@ -70,13 +84,7 @@ Authorization: Bearer <AREZA_PARTNER_API_KEY>
 
 ```json
 {
-  "customer": {
-    "firstName": "María",
-    "lastName": "González",
-    "email": "maria@example.com",
-    "phone": "+1…",
-    "dateOfBirth": "1985-03-14"
-  },
+  "customerId": "<partner-customer-id>",
   "items": [
     {
       "productId": "…",
@@ -104,7 +112,7 @@ You do **not** embed this repo as an iframe product. Typical production shapes:
 2. **Background job** — For batch recetas, a worker creates orders and stores Areza order IDs in your DB.
 3. **Deep link** — After `POST /orders`, redirect staff or the patient to `checkoutUrl` for payment.
 
-Patients in production usually live in **your** system; only the order payload sends `customer` to Areza.
+Patients in production usually live in **your** system or in Partner API `customers`; orders reference them via `customerId`.
 
 ## Deploy on DigitalOcean App Platform
 
@@ -120,7 +128,7 @@ No build step is required. `package.json` `engines.node` ≥ 18.
 ```
 server.js              Express app + JSON API + static files
 lib/arezaClient.js     Partner API client + demo catalog fallback
-lib/store.js           Local patients/orders (demo persistence)
+lib/store.js           Local orders + patient seed (dummy mode only)
 public/                Clinic UI (hash router)
 scripts/smoke.js       CI-friendly smoke test
 ```

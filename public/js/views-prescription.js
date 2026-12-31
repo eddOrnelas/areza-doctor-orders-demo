@@ -131,7 +131,7 @@ export async function renderPrescription(viewEl) {
 
   viewEl.innerHTML = [
     '<div class="topbar"><h2>New prescription / order</h2></div>',
-    '<p class="hint">On submit, the server calls POST /orders with customer = patient.</p>',
+    '<p class="hint">On submit, the server sends <code>customerId</code> on POST /orders (Partner API).</p>',
     '<div class="card">',
     '<div class="grid-2">',
     '<div class="field"><label>Patient</label>',

@@ -6,9 +6,13 @@ const path = require('path');
 const express = require('express');
 const session = require('express-session');
 
-const { createArezaClient } = require('./lib/arezaClient');
+const { createArezaClient, useDemoCatalog } = require('./lib/arezaClient');
 const store = require('./lib/store');
 const auth = require('./lib/auth');
+
+const partnerApiKey = process.env.AREZA_PARTNER_API_KEY || 'dummy';
+const demoMode = useDemoCatalog(partnerApiKey);
+store.setUseLocalPatients(demoMode);
 
 const PORT = Number(process.env.PORT) || 3847;
 const PUBLIC_APP_URL = (process.env.PUBLIC_APP_URL || `http://localhost:${PORT}`).replace(
@@ -18,9 +22,36 @@ const PUBLIC_APP_URL = (process.env.PUBLIC_APP_URL || `http://localhost:${PORT}`
 
 const credentials = auth.loadCredentials(process.env);
 const areza = createArezaClient({
-  apiKey: process.env.AREZA_PARTNER_API_KEY || 'dummy',
+  apiKey: partnerApiKey,
   baseUrl: process.env.AREZA_API_BASE_URL,
 });
+
+/**
+ * @param {import('./lib/store.js').Patient} p
+ */
+function patientFromCustomer(p) {
+  return p;
+}
+
+async function listPatientsForApp() {
+  if (demoMode) {
+    return { patients: store.listPatients(), source: 'local' };
+  }
+  const result = await areza.listCustomers({ limit: 200 });
+  return { patients: result.customers, source: result.source };
+}
+
+/**
+ * @param {string} id
+ */
+async function getPatientForApp(id) {
+  if (demoMode) {
+    const patient = store.getPatient(id);
+    return patient ? { patient, source: 'local' } : null;
+  }
+  const result = await areza.getCustomer(id);
+  return { patient: result.customer, source: result.source };
+}
 
 const app = express();
 app.set('trust proxy', 1);
@@ -73,31 +104,68 @@ app.get('/api/auth/me', (req, res) => {
   return res.json({ user: req.session.user });
 });
 
-// ——— Patients ———
-app.get('/api/patients', auth.requireSession, (_req, res) => {
-  res.json({ patients: store.listPatients() });
-});
-
-app.post('/api/patients', auth.requireSession, (req, res) => {
+// ——— Patients (Partner API customers, local seed in demo mode) ———
+app.get('/api/patients', auth.requireSession, async (_req, res) => {
   try {
-    const patient = store.addPatient(req.body || {});
-    res.status(201).json({ patient });
+    const { patients, source } = await listPatientsForApp();
+    res.json({ patients, source });
   } catch (e) {
     const err = /** @type {Error & { status?: number }} */ (e);
     res.status(err.status || 500).json({ error: err.message });
   }
 });
 
-app.get('/api/patients/:id', auth.requireSession, (req, res) => {
-  const patient = store.getPatient(req.params.id);
-  if (!patient) return res.status(404).json({ error: 'Patient not found' });
-  return res.json({ patient });
+app.post('/api/patients', auth.requireSession, async (req, res) => {
+  try {
+    const body = req.body || {};
+    if (demoMode) {
+      const patient = store.addPatient(body);
+      return res.status(201).json({ patient, source: 'local' });
+    }
+    const created = await areza.createCustomer(body);
+    return res.status(201).json({ patient: patientFromCustomer(created.customer), source: created.source });
+  } catch (e) {
+    const err = /** @type {Error & { status?: number }} */ (e);
+    res.status(err.status || 500).json({ error: err.message });
+  }
 });
 
-app.get('/api/patients/:id/orders', auth.requireSession, (req, res) => {
-  const patient = store.getPatient(req.params.id);
-  if (!patient) return res.status(404).json({ error: 'Patient not found' });
-  return res.json({ orders: store.listOrdersForPatient(patient.id) });
+app.patch('/api/patients/:id', auth.requireSession, async (req, res) => {
+  try {
+    const id = req.params.id;
+    const body = req.body || {};
+    if (demoMode) {
+      const patient = store.updatePatient(id, body);
+      return res.json({ patient, source: 'local' });
+    }
+    const updated = await areza.updateCustomer(id, body);
+    return res.json({ patient: patientFromCustomer(updated.customer), source: updated.source });
+  } catch (e) {
+    const err = /** @type {Error & { status?: number }} */ (e);
+    res.status(err.status || 500).json({ error: err.message });
+  }
+});
+
+app.get('/api/patients/:id', auth.requireSession, async (req, res) => {
+  try {
+    const found = await getPatientForApp(req.params.id);
+    if (!found) return res.status(404).json({ error: 'Patient not found' });
+    return res.json({ patient: found.patient, source: found.source });
+  } catch (e) {
+    const err = /** @type {Error & { status?: number }} */ (e);
+    res.status(err.status || 500).json({ error: err.message });
+  }
+});
+
+app.get('/api/patients/:id/orders', auth.requireSession, async (req, res) => {
+  try {
+    const found = await getPatientForApp(req.params.id);
+    if (!found) return res.status(404).json({ error: 'Patient not found' });
+    return res.json({ orders: store.listOrdersForPatient(found.patient.id) });
+  } catch (e) {
+    const err = /** @type {Error & { status?: number }} */ (e);
+    res.status(err.status || 500).json({ error: err.message });
+  }
 });
 
 // ——— Catalog ———
@@ -141,30 +209,36 @@ app.post('/api/orders', auth.requireSession, async (req, res) => {
       partnerPrice: Number(line.partnerPrice) || 0,
     }));
 
+    const found = await getPatientForApp(patientId);
+    if (!found) {
+      return res.status(404).json({ error: 'Patient not found' });
+    }
+    const patient = found.patient;
+
     const localOrder = store.buildLocalOrder({
       patientId,
+      patient,
       diagnosisNotes,
       items: normalizedItems,
       createdBy: req.session.user.username,
     });
 
-    const patient = store.getPatient(patientId);
-    if (!patient) {
-      return res.status(404).json({ error: 'Patient not found' });
-    }
-
     const payload = {
       patientId,
+      customerId: patient.id,
       diagnosisNotes,
       items: normalizedItems,
-      customer: {
-        ...store.patientAsCustomer(patient),
-        notes: diagnosisNotes,
-      },
       metadata: {
         returnUrl: `${PUBLIC_APP_URL}/checkout/return`,
       },
     };
+
+    if (demoMode) {
+      payload.customer = {
+        ...store.patientAsCustomer(patient),
+        notes: diagnosisNotes,
+      };
+    }
 
     try {
       const created = await areza.createOrder(payload, localOrder);
@@ -230,14 +304,21 @@ app.get('/checkout/return', auth.requireSession, (req, res) => {
 
 // ——— Admin ———
 app.get('/api/admin/summary', auth.requireSession, auth.requireAdmin, async (_req, res) => {
-  const patients = store.listPatients();
   const orders = store.listOrders();
+  let patientCount = 0;
+  try {
+    const { patients } = await listPatientsForApp();
+    patientCount = patients.length;
+  } catch {
+    patientCount = demoMode ? store.listPatients().length : 0;
+  }
   const health = await areza.healthCheck();
   res.json({
     counts: {
-      patients: patients.length,
+      patients: patientCount,
       orders: orders.length,
     },
+    patientsSource: demoMode ? 'local' : 'partner-api',
     health,
     recentOrders: orders.slice(0, 15),
   });

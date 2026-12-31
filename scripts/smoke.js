@@ -76,7 +76,14 @@ async function main() {
   const catalog = await catalogRes.json();
   if (!catalog.products?.length) throw new Error('expected demo catalog products');
 
-  console.log('smoke ok: pages 200, login + catalog');
+  const patientsRes = await fetch(`${base}/api/patients`, {
+    headers: { Cookie: cookie.split(';')[0] },
+  });
+  if (!patientsRes.ok) throw new Error(`patients ${patientsRes.status}`);
+  const patientsJson = await patientsRes.json();
+  if (!patientsJson.patients?.length) throw new Error('expected dummy-mode seed patients');
+
+  console.log('smoke ok: pages 200, login, catalog, patients');
   server.kill('SIGTERM');
   process.exit(0);
 }
